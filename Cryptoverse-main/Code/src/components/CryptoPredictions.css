@@ -1,0 +1,11 @@
+.crypto-predictions-section { margin: 34px 0 44px; }
+.prediction-title-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.prediction-title-row h2 { margin-bottom:4px !important; }
+.prediction-card { border-radius:14px; }
+.prediction-label { display:block; margin-bottom:7px; font-weight:600; }
+.prediction-select { width:100%; }
+.prediction-alert { margin-top:16px; }
+.prediction-results { margin-top:22px; }
+.prediction-results-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; }
+.prediction-results-heading h3 { margin:4px 0 !important; }
+@media(max-width:600px){ .prediction-results-heading { align-items:flex-start; flex-direction:column; } }
