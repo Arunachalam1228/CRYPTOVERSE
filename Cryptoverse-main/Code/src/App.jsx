@@ -1,5 +1,4 @@
-import React from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "antd";
 import { Navbar, CryptoDetails, Cryptocurrencies, Home } from "./components";
 import CryptoChatbot from "./components/CryptoChatbot";
@@ -17,18 +16,18 @@ const App = () => {
           <div className="routes">
             <Routes>
               <Route path="/" element={<Home />} />
-
-              <Route element={<Cryptocurrencies />} path="/cryptocurrencies" />
-
-              <Route element={<CryptoDetails />} path="/crypto/:coinId" />
+              <Route path="/cryptocurrencies" element={<Cryptocurrencies />} />
+              <Route path="/crypto/:coinId" element={<CryptoDetails />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </Layout>
 
         <div className="footer">
-          <h1 className="footer-heading">
-            Beyond the Banks: The Rise of Cryptocurrency <br />
-          </h1>
+          <h1 className="footer-heading">Cryptoverse</h1>
+          <p className="footer-subheading">
+            Real-Time Market Analytics &bull; Random Forest Price Forecasting
+          </p>
         </div>
       </div>
       <CryptoChatbot />

@@ -1,11 +1,10 @@
-import React from "react";
-import milify from "millify";
 import { Typography, Row, Col, Statistic } from "antd";
 import { Link } from "react-router-dom";
 import { useGetCryptosQuery } from "../services/cryptoApi";
 import Cryptocurrencies from "./Cryptocurrencies";
 import Loader from "./Loader";
 import CryptoPredictions from "./CryptoPredictions";
+import { safeMillify } from "../utils/formatters";
 
 const { Title } = Typography;
 
@@ -17,64 +16,67 @@ const Home = () => {
   const globalStats = data?.data?.stats;
 
   // Prevent the page from crashing if API data is unavailable
-  if (!globalStats) {
+  if (error || !globalStats) {
     return (
       <div>
         <Title level={2} className="heading">
-          Global Crypto Stats
+          Global Crypto Market Stats
         </Title>
         <p>Unable to load cryptocurrency statistics.</p>
-        <p>Please check your API connection.</p>
+        <p>Please check your RapidAPI key and network connection.</p>
       </div>
     );
   }
 
   return (
     <>
+      <div className="hero-badge">Live Market Intelligence &bull; Random Forest ML</div>
       <Title level={2} className="heading">
-        Global Crypto Stats
+        Global Crypto Market Stats
       </Title>
 
-      <Row>
-        <Col span={12}>
-          <Statistic
-            title="Total Cryptocurrencies"
-            value={globalStats.total}
-          />
-        </Col>
+      <div className="stats-grid">
+        <Row gutter={[24, 24]}>
+          <Col xs={12} sm={8} lg={4}>
+            <Statistic
+              title="Cryptocurrencies"
+              value={globalStats.total ?? "N/A"}
+            />
+          </Col>
 
-        <Col span={12}>
-          <Statistic
-            title="Total Exchanges"
-            value={milify(globalStats.totalExchanges)}
-          />
-        </Col>
+          <Col xs={12} sm={8} lg={5}>
+            <Statistic
+              title="Exchanges"
+              value={safeMillify(globalStats.totalExchanges)}
+            />
+          </Col>
 
-        <Col span={12}>
-          <Statistic
-            title="Total Market Cap"
-            value={milify(globalStats.totalMarketCap)}
-          />
-        </Col>
+          <Col xs={12} sm={8} lg={5}>
+            <Statistic
+              title="Total Market Cap"
+              value={safeMillify(globalStats.totalMarketCap)}
+            />
+          </Col>
 
-        <Col span={12}>
-          <Statistic
-            title="Total 24h Volume"
-            value={milify(globalStats.total24hVolume)}
-          />
-        </Col>
+          <Col xs={12} sm={8} lg={5}>
+            <Statistic
+              title="24h Volume"
+              value={safeMillify(globalStats.total24hVolume)}
+            />
+          </Col>
 
-        <Col span={12}>
-          <Statistic
-            title="Total Markets"
-            value={milify(globalStats.totalMarkets)}
-          />
-        </Col>
-      </Row>
+          <Col xs={12} sm={8} lg={5}>
+            <Statistic
+              title="Total Markets"
+              value={safeMillify(globalStats.totalMarkets)}
+            />
+          </Col>
+        </Row>
+      </div>
 
       <div className="home-heading-container">
         <Title level={2} className="home-title">
-          Top 10 Cryptocurrencies in the world
+          Top 10 Cryptocurrencies
         </Title>
 
         <Title level={3} className="show-more">

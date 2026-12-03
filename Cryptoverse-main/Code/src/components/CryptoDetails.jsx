@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import HTMLReactParser from "html-react-parser";
+import DOMPurify from "dompurify";
 import { useParams } from "react-router-dom";
-import millify from "millify";
-import { v4 as uuidv4 } from "uuid";
 import { Col, Row, Typography, Select } from "antd";
 import {
   MoneyCollectOutlined,
@@ -15,64 +14,69 @@ import {
   NumberOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
-const { Title, Text } = Typography;
-const { Option } = Select;
 import LineChart from "./LineChart";
-import Loader from "../components/Loader";
-
+import Loader from "./Loader";
+import { safeMillify } from "../utils/formatters";
 import {
   useGetCryptoDetailsQuery,
   useGetCryptoHistoryQuery,
 } from "../services/cryptoApi";
 
+const { Title, Text } = Typography;
+const { Option } = Select;
+
 const CryptoDetails = () => {
   const { coinId } = useParams();
   const [timePeriod, setTimePeriod] = useState("5y");
-  const [coinHistory, setCoinHistory] = useState([]);
 
   const { data: coinHistoryData } = useGetCryptoHistoryQuery({
     coinId,
     timePeriod,
   });
 
-  const { data, isFetching } = useGetCryptoDetailsQuery(coinId);
-
-  useEffect(() => {
-    setCoinHistory(coinHistoryData);
-    console.log(coinHistoryData);
-  }, [coinHistoryData]);
-
+  const { data, isFetching, error } = useGetCryptoDetailsQuery(coinId);
   const cryptoDetails = data?.data?.coin;
 
   if (isFetching) return <Loader />;
+
+  if (error || !cryptoDetails) {
+    return (
+      <div className="coin-detail-container">
+        <Title level={2} className="heading">
+          Cryptocurrency Details Unavailable
+        </Title>
+        <p>Unable to load details for this asset. Please verify the coin ID or API connection.</p>
+      </div>
+    );
+  }
+
   const time = ["3h", "24h", "7d", "30d", "1y", "3m", "3y", "5y"];
-  const volume = data?.data?.coin["24hVolume"];
+  const volume = cryptoDetails?.["24hVolume"];
 
   const stats = [
     {
       title: "Price to USD",
-      value: `$ ${cryptoDetails?.price && millify(cryptoDetails?.price)}`,
+      value: `$ ${safeMillify(cryptoDetails?.price)}`,
       icon: <DollarCircleOutlined />,
     },
-    { title: "Rank", value: cryptoDetails?.rank, icon: <NumberOutlined /> },
+    {
+      title: "Rank",
+      value: cryptoDetails?.rank ?? "N/A",
+      icon: <NumberOutlined />,
+    },
     {
       title: "24h Volume",
-      value: `$ ${volume && millify(volume)}`,
+      value: `$ ${safeMillify(volume)}`,
       icon: <ThunderboltOutlined />,
     },
     {
       title: "Market Cap",
-      value: `$ ${
-        cryptoDetails?.marketCap && millify(cryptoDetails?.marketCap)
-      }`,
+      value: `$ ${safeMillify(cryptoDetails?.marketCap)}`,
       icon: <DollarCircleOutlined />,
     },
     {
-      title: "All-time-high(daily avg.)",
-      value: `$ ${
-        cryptoDetails?.allTimeHigh?.price &&
-        millify(cryptoDetails?.allTimeHigh?.price)
-      }`,
+      title: "All-time-high (daily avg.)",
+      value: `$ ${safeMillify(cryptoDetails?.allTimeHigh?.price)}`,
       icon: <TrophyOutlined />,
     },
   ];
@@ -80,16 +84,16 @@ const CryptoDetails = () => {
   const genericStats = [
     {
       title: "Number Of Markets",
-      value: cryptoDetails?.numberOfMarkets,
+      value: cryptoDetails?.numberOfMarkets ?? "N/A",
       icon: <FundOutlined />,
     },
     {
       title: "Number Of Exchanges",
-      value: cryptoDetails?.numberOfExchanges,
+      value: cryptoDetails?.numberOfExchanges ?? "N/A",
       icon: <MoneyCollectOutlined />,
     },
     {
-      title: "Aprroved Supply",
+      title: "Approved Supply",
       value: cryptoDetails?.supply?.confirmed ? (
         <CheckOutlined />
       ) : (
@@ -99,20 +103,19 @@ const CryptoDetails = () => {
     },
     {
       title: "Total Supply",
-      value: `$ ${
-        cryptoDetails?.supply?.total && millify(cryptoDetails?.supply?.total)
-      }`,
+      value: `$ ${safeMillify(cryptoDetails?.supply?.total)}`,
       icon: <ExclamationCircleOutlined />,
     },
     {
       title: "Circulating Supply",
-      value: `$ ${
-        cryptoDetails?.supply?.circulating &&
-        millify(cryptoDetails?.supply?.circulating)
-      }`,
+      value: `$ ${safeMillify(cryptoDetails?.supply?.circulating)}`,
       icon: <ExclamationCircleOutlined />,
     },
   ];
+
+  const sanitizedDescription = cryptoDetails?.description
+    ? DOMPurify.sanitize(cryptoDetails.description)
+    : "";
 
   return (
     <Col className="coin-detail-container">
@@ -121,24 +124,27 @@ const CryptoDetails = () => {
           {cryptoDetails?.name}
         </Title>
         <p>
-          {cryptoDetails?.name} live price in US dollars. view value statistics,
+          {cryptoDetails?.name} live price in US dollars. View value statistics,
           market cap and supply.
         </p>
       </Col>
+
       <Select
-        defaultValue="5y"
+        value={timePeriod}
         className="select-timeperiod"
         placeholder="Select Time Period"
         onChange={(value) => setTimePeriod(value)}
       >
         {time.map((date) => (
-          <Option key={date}>{date}</Option>
+          <Option key={date} value={date}>
+            {date}
+          </Option>
         ))}
       </Select>
 
       <LineChart
-        currentPrice={millify(cryptoDetails?.price)}
-        coinHistory={coinHistory}
+        currentPrice={safeMillify(cryptoDetails?.price)}
+        coinHistory={coinHistoryData}
         coinName={cryptoDetails?.name}
       />
 
@@ -150,61 +156,65 @@ const CryptoDetails = () => {
             </Title>
             <p>An overview showing the stats of {cryptoDetails?.name}</p>
           </Col>
-          {stats.map(({ icon, title, value }) => {
-            return (
-              <Col key={uuidv4()} className="coin-stats">
-                <Col className="coin-stats-name">
-                  <Text>{icon}</Text>
-                  <Text>{title}</Text>
-                </Col>
-                <Text className="stats">{value}</Text>
+          {stats.map(({ icon, title, value }) => (
+            <Col key={title} className="coin-stats">
+              <Col className="coin-stats-name">
+                <Text>{icon}</Text>
+                <Text>{title}</Text>
               </Col>
-            );
-          })}
+              <Text className="stats">{value}</Text>
+            </Col>
+          ))}
         </Col>
+
         <Col className="other-stats-info">
           <Col className="coin-value-statistics-heading">
             <Title level={3} className="coin-details-heading">
-              Others statistics
+              Other statistics
             </Title>
             <p>An overview showing the stats of all cryptocurrencies</p>
           </Col>
-          {genericStats.map(({ icon, title, value }) => {
-            return (
-              <Col key={uuidv4()} className="coin-stats">
-                <Col className="coin-stats-name">
-                  <Text>{icon}</Text>
-                  <Text>{title}</Text>
-                </Col>
-                <Text className="stats">{value}</Text>
+          {genericStats.map(({ icon, title, value }) => (
+            <Col key={title} className="coin-stats">
+              <Col className="coin-stats-name">
+                <Text>{icon}</Text>
+                <Text>{title}</Text>
               </Col>
-            );
-          })}
+              <Text className="stats">{value}</Text>
+            </Col>
+          ))}
         </Col>
       </Col>
+
       <Col className="coin-desc-link">
         <Row className="coin-desc">
           <Title level={3} className="coin-details-heading">
-            What is {cryptoDetails?.name} ? <br />
-            {HTMLReactParser(cryptoDetails?.description)}
+            What is {cryptoDetails?.name}?
           </Title>
+          <div className="coin-desc-body">
+            {sanitizedDescription
+              ? HTMLReactParser(sanitizedDescription)
+              : "No description available."}
+          </div>
         </Row>
+
         <Col className="coin-links">
           <Title level={3} className="coin-details-heading">
             {cryptoDetails?.name} Links
           </Title>
-          {cryptoDetails?.links.map((link) => {
-            return (
-              <Row className="coin-link" key={uuidv4()}>
-                <Title level={5} className="link-name">
-                  {link.type}
-                </Title>
-                <a href={link.url} target="_blank" rel="noreferrer">
-                  {link.name}
-                </a>
-              </Row>
-            );
-          })}
+          {cryptoDetails?.links?.map((link) => (
+            <Row
+              className="coin-link"
+              key={`${link.type}-${link.name}-${link.url}`}
+            >
+              <Title level={5} className="link-name">
+                {link.type}
+              </Title>
+              <a href={link.url} target="_blank" rel="noreferrer">
+                {link.name}
+              </a>
+            </Row>
+          ))}
         </Col>
       </Col>
     </Col>
